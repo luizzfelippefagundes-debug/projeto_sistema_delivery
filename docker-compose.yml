@@ -1,0 +1,13 @@
+services:
+  daishi-sushi:
+    build: .
+    container_name: daishi-sushi
+    restart: always
+    ports:
+      - "127.0.0.1:3002:3000"
+    networks:
+      - app_app-net
+
+networks:
+  app_app-net:
+    external: true
