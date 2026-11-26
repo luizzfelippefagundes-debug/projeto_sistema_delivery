@@ -141,9 +141,10 @@ function ArteDoBanner({
   );
 }
 
-/** Os itens da promoção, um por linha. Em pé e não deitado: a fila que rolava
- * na horizontal cortava o último item no celular, e ninguém adivinha que
- * precisa arrastar pro lado pra ver o resto. */
+/** Os itens da promoção. Até três, um por linha com o nome inteiro; daí pra
+ * cima, em duas colunas — uma lista comprida faz o card esticar tela abaixo no
+ * celular, e a fila que rolava na horizontal cortava o último item sem avisar
+ * que dava pra arrastar. */
 function ItensDaPromocao({
   opcoes,
   onEscolher,
@@ -151,26 +152,51 @@ function ItensDaPromocao({
   opcoes: Promocao["opcoes"];
   onEscolher: (opcao: Promocao["opcoes"][number]) => void;
 }) {
+  const duasColunas = opcoes.length >= 4;
+
   return (
-    <div className="flex flex-col gap-2">
-      {opcoes.map((opcao) => (
-        <button
-          key={opcao.id}
-          type="button"
-          onClick={() => onEscolher(opcao)}
-          draggable={false}
-          className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/60 active:bg-muted"
-        >
-          <span className="min-w-0 flex-1 text-[13px] font-semibold leading-tight">
-            {/* "Black Friday · Poke" vira só "Poke" */}
-            {opcao.nome.includes(" · ") ? opcao.nome.split(" · ").slice(1).join(" · ") : opcao.nome}
-          </span>
-          <span className="num shrink-0 text-sm font-bold text-primary">{fmtBRL(opcao.preco)}</span>
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Plus className="size-3.5 stroke-[3]" />
-          </span>
-        </button>
-      ))}
+    <div className={`grid gap-2 ${duasColunas ? "grid-cols-2" : "grid-cols-1"}`}>
+      {opcoes.map((opcao) => {
+        /* "Black Friday · Poke" vira só "Poke" */
+        const nome = opcao.nome.includes(" · ")
+          ? opcao.nome.split(" · ").slice(1).join(" · ")
+          : opcao.nome;
+
+        return (
+          <button
+            key={opcao.id}
+            type="button"
+            onClick={() => onEscolher(opcao)}
+            draggable={false}
+            className={`flex rounded-xl border border-border bg-background text-left transition-colors hover:border-primary/40 hover:bg-muted/60 active:bg-muted ${
+              duasColunas ? "flex-col gap-1 px-2.5 py-2" : "items-center gap-3 px-3 py-2.5"
+            }`}
+          >
+            <span
+              className={`min-w-0 flex-1 font-semibold leading-tight ${
+                duasColunas ? "line-clamp-2 text-[11px]" : "text-[13px]"
+              }`}
+            >
+              {nome}
+            </span>
+            {duasColunas ? (
+              <span className="flex items-center justify-between gap-1">
+                <span className="num text-xs font-bold text-primary">{fmtBRL(opcao.preco)}</span>
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Plus className="size-3 stroke-[3]" />
+                </span>
+              </span>
+            ) : (
+              <>
+                <span className="num shrink-0 text-sm font-bold text-primary">{fmtBRL(opcao.preco)}</span>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Plus className="size-3.5 stroke-[3]" />
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
