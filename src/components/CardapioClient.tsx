@@ -22,16 +22,6 @@ export interface ZonaEntregaResumo {
   tempoEstimadoMin: number;
 }
 
-const NOMES_SURPRESA = ["surpresa"];
-
-function getCombosSurpresa(itensPorCategoria: Record<string, ItemDoCardapio[]>) {
-  const todosItens = Object.entries(itensPorCategoria)
-    .filter(([cat]) => cat !== "Black Friday")
-    .flatMap(([, itens]) => itens);
-
-  return todosItens.filter((item) => NOMES_SURPRESA.some((kw) => item.nome.toLowerCase().includes(kw)));
-}
-
 type BannerDaDona = {
   id: string;
   imagemUrl: string;
@@ -319,41 +309,25 @@ function BannerCard({
   );
 }
 
-/** Monta as promoções a mostrar: as que a dona cadastrou e, se não houver
- * nenhuma, o combo surpresa fixo como vitrine de reserva. */
+/** Monta as promoções cadastradas pela dona. Sem banners ativos, não exibe
+ * carrossel de promoções. */
 function getPromocoes(
   bannersDona: BannerDaDona[],
   itensPorCategoria: Record<string, ItemDoCardapio[]>,
 ): Promocao[] {
+  if (bannersDona.length === 0) return [];
+
   const todosItens = Object.values(itensPorCategoria).flat();
 
-  if (bannersDona.length > 0) {
-    return bannersDona.map((b) => ({
-      key: b.id,
-      imagemUrl: b.imagemUrl,
-      titulo: b.titulo,
-      opcoes: b.itens.flatMap((bi) => {
-        const item = todosItens.find((i) => i.nome === bi.nome);
-        return item ? [{ id: bi.id, nome: bi.nome, preco: bi.precoPromocional, item }] : [];
-      }),
-    }));
-  }
-
-  const combos = getCombosSurpresa(itensPorCategoria);
-  if (combos.length === 0) return [];
-  return [
-    {
-      key: "surpresa",
-      imagemUrl: "/banner-combo-surpresa.png",
-      titulo: "Combo surpresa",
-      opcoes: combos.map((item) => ({
-        id: item.id,
-        nome: item.nome.replace(/combo surpresa/i, "").trim() || item.nome,
-        preco: item.preco,
-        item,
-      })),
-    },
-  ];
+  return bannersDona.map((b) => ({
+    key: b.id,
+    imagemUrl: b.imagemUrl,
+    titulo: b.titulo,
+    opcoes: b.itens.flatMap((bi) => {
+      const item = todosItens.find((i) => i.nome === bi.nome);
+      return item ? [{ id: bi.id, nome: bi.nome, preco: bi.precoPromocional, item }] : [];
+    }),
+  }));
 }
 
 function BannerCarousel({
