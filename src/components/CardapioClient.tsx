@@ -66,11 +66,32 @@ function ArteDoBanner({
   onRatio: (ratio: number) => void;
 }) {
   const [ratio, setRatio] = useState<number | null>(null);
+  const [caixaRatio, setCaixaRatio] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
-  /* Só preenche a moldura quando a arte praticamente já tem a proporção dela:
-   * acima disso o `cover` come um pedaço visível do cartaz, e aí é melhor
-   * mostrar a arte inteira sobre o fundo desfocado. */
-  const preenche = ratio == null || Math.abs(ratio - frameRatio) / frameRatio < 0.03;
+  const caixaRef = useRef<HTMLDivElement>(null);
+
+  /* Só preenche quando a arte praticamente já tem a proporção da caixa; acima
+   * disso o `cover` come um pedaço visível do cartaz, e aí é melhor mostrar a
+   * arte inteira sobre o fundo desfocado.
+   *
+   * A conta é com a caixa medida, não com a moldura: no celular o teto de
+   * altura encurta a caixa, e comparar com a moldura fazia um cartaz de 4:5
+   * passar por "encaixado" e perder a chamada do topo no corte. */
+  const referencia = caixaRatio ?? frameRatio;
+  const preenche = ratio == null || Math.abs(ratio - referencia) / referencia < 0.03;
+
+  useEffect(() => {
+    const caixa = caixaRef.current;
+    if (!caixa) return;
+    const medirCaixa = () => {
+      const { width, height } = caixa.getBoundingClientRect();
+      if (width > 0 && height > 0) setCaixaRatio(width / height);
+    };
+    const observer = new ResizeObserver(medirCaixa);
+    observer.observe(caixa);
+    medirCaixa();
+    return () => observer.disconnect();
+  }, []);
 
   function medir(img: HTMLImageElement | null) {
     if (!img?.naturalWidth || !img.naturalHeight) return;
@@ -101,6 +122,7 @@ function ArteDoBanner({
 
   return (
     <div
+      ref={caixaRef}
       className={`relative overflow-hidden bg-muted ${medidas}`}
       style={{ "--r-moldura": frameRatio, "--r-arte": ratio ?? frameRatio } as React.CSSProperties}
     >
@@ -235,11 +257,6 @@ function BannerCard({
           retrato={retrato}
           onRatio={onRatio}
         />
-        {titulo && (
-          <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-sm">
-            {titulo}
-          </span>
-        )}
       </div>
 
       {opcoes.length === 0 ? null : (
