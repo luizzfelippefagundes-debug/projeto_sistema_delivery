@@ -16,6 +16,15 @@ export const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: str
 };
 export const ICON_PADRAO = UtensilsCrossed;
 
+/** Bebida não é só a categoria "Bebidas": a loja cria outras, como
+ * "Refrigerantes Coreanos". Isso importa porque bebida aparece inteira sobre
+ * fundo branco — garrafa e lata são altas, e o corte quadrado das fotos de
+ * comida decepa o produto no meio. */
+export function ehCategoriaDeBebida(categoria: string) {
+  return /bebida|refrigerante|refri|suco|cerveja|drink|vinho|chá/i.test(categoria);
+}
+
+
 const CATEGORY_TINT = [
   "bg-status-danger-bg text-status-danger-fg",
   "bg-status-neutral-bg text-status-neutral-fg",
@@ -44,11 +53,11 @@ export interface ItemDoCardapio {
  * dois com a mesma cara sem duplicar a lógica de carrinho/combo. */
 export function ItemCard({ item, categoria, tint }: { item: ItemDoCardapio; categoria: string; tint: string }) {
   const { items, add, setQty } = useCart();
-  const Icon = CATEGORY_ICON[categoria] ?? ICON_PADRAO;
+  const Icon = CATEGORY_ICON[categoria] ?? (ehCategoriaDeBebida(categoria) ? CupSoda : ICON_PADRAO);
   const ehCombo = item.qtdPecasEscolha != null && item.opcoes.length > 0;
   const noCarrinho = items.find((i) => i.itemCardapioId === item.id && !i.escolhas);
   const [detalheAberto, setDetalheAberto] = useState(false);
-  const isBebida = categoria.toLowerCase().includes("bebida");
+  const isBebida = ehCategoriaDeBebida(categoria);
 
   return (
     <>

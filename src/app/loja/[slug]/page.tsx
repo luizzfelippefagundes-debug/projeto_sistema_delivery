@@ -53,6 +53,7 @@ export default async function LojaPage({ params }: { params: Promise<{ slug: str
   const opcoesMapa = await getOpcoesComboPorItens(itens.map((i) => i.id));
   const maisPedidos = maisVendidosDB.map((item) => ({
     id: item.id,
+    categoria: item.categoria,
     nome: item.nome,
     descricao: item.descricao,
     preco: item.preco,

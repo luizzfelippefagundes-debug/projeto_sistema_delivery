@@ -1,13 +1,18 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Package, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CupSoda, Package, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import AvisoFuncionamento from "@/components/AvisoFuncionamento";
 import type { Horarios } from "@/lib/horario";
 import CartDrawer from "@/components/CartDrawer";
 import type { TaxaCartaoOnline, TaxasMaquininha } from "@/lib/taxaMaquininha";
 import ItemDetalheDialog from "@/components/ItemDetalheDialog";
-import { ItemCard, tintDaCategoria, type ItemDoCardapio } from "@/components/CardapioItemCard";
+import {
+  ItemCard,
+  ehCategoriaDeBebida,
+  tintDaCategoria,
+  type ItemDoCardapio,
+} from "@/components/CardapioItemCard";
 import CustomerHeader from "@/components/CustomerHeader";
 import CustomerTabBar from "@/components/CustomerTabBar";
 import RodapeMarca from "@/components/RodapeMarca";
@@ -523,12 +528,14 @@ function BannerCarousel({
   );
 }
 
+export type ItemMaisPedido = ItemDoCardapio & { categoria: string };
+
 function MaisPedidosCarousel({
   itens,
   onAbrirItem,
 }: {
-  itens: ItemDoCardapio[];
-  onAbrirItem: (item: ItemDoCardapio) => void;
+  itens: ItemMaisPedido[];
+  onAbrirItem: (item: ItemMaisPedido) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
@@ -580,10 +587,17 @@ function MaisPedidosCarousel({
               draggable={false}
               className="group flex w-28 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-transform hover:-translate-y-0.5 active:scale-95"
             >
-              <div className="relative h-24 w-full bg-muted">
+              {/* Bebida aparece inteira sobre fundo branco: lata e garrafa são
+                * altas e o corte da foto de comida decepa o produto. */}
+              <div className={`relative h-24 w-full ${ehCategoriaDeBebida(item.categoria) ? "bg-white p-1 dark:bg-card" : "bg-muted"}`}>
                 {item.imagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.imagemUrl} alt={item.nome} draggable={false} className="h-full w-full object-cover" />
+                  <img
+                    src={item.imagemUrl}
+                    alt={item.nome}
+                    draggable={false}
+                    className={`h-full w-full ${ehCategoriaDeBebida(item.categoria) ? "object-contain" : "object-cover"}`}
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center text-2xl">🍣</div>
                 )}
@@ -635,13 +649,13 @@ export default function CardapioClient({
   soPixOnline?: boolean;
   taxaCartaoOnline?: TaxaCartaoOnline | null;
   horarios?: Horarios | null;
-  maisPedidos?: ItemDoCardapio[];
+  maisPedidos?: ItemMaisPedido[];
 }) {
   const categorias = Object.keys(itensPorCategoria);
   const [categoriaAtiva, setCategoriaAtiva] = useState(categorias[0] ?? "");
   const [sacolaAberta, setSacolaAberta] = useState(false);
   const [busca, setBusca] = useState("");
-  const [itemMaisPedidosAberto, setItemMaisPedidosAberto] = useState<ItemDoCardapio | null>(null);
+  const [itemMaisPedidosAberto, setItemMaisPedidosAberto] = useState<ItemMaisPedido | null>(null);
   const { total, count } = useCart();
 
   const infoEntrega = (() => {
@@ -906,7 +920,7 @@ export default function CardapioClient({
       <ItemDetalheDialog
         item={itemMaisPedidosAberto}
         tint="bg-status-danger-bg text-status-danger-fg"
-        icon={Package}
+        icon={ehCategoriaDeBebida(itemMaisPedidosAberto?.categoria ?? "") ? CupSoda : Package}
         open={itemMaisPedidosAberto !== null}
         onOpenChange={(v) => { if (!v) setItemMaisPedidosAberto(null); }}
       />
