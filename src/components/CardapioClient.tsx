@@ -671,6 +671,10 @@ export default function CardapioClient({
 
   const pillBarRef = useRef<HTMLDivElement>(null);
   const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const trilhoCategoriasRef = useRef<HTMLDivElement>(null);
+  /* As setas só aparecem pro lado que ainda tem categoria escondida: seta que
+   * não leva a lugar nenhum é só ruído em cima das pílulas. */
+  const [temMaisCategorias, setTemMaisCategorias] = useState({ esquerda: false, direita: false });
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
@@ -693,6 +697,34 @@ export default function CardapioClient({
   useEffect(() => {
     pillRefs.current[categoriaAtiva]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [categoriaAtiva]);
+
+  useEffect(() => {
+    const trilho = trilhoCategoriasRef.current;
+    if (!trilho) return;
+    const medir = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = trilho;
+      // Folga de 4px: arredondamento de zoom e de tela cheia deixa a conta
+      // exata quase nunca bater no fim da rolagem.
+      setTemMaisCategorias({
+        esquerda: scrollLeft > 4,
+        direita: scrollLeft + clientWidth < scrollWidth - 4,
+      });
+    };
+    medir();
+    trilho.addEventListener("scroll", medir, { passive: true });
+    const observer = new ResizeObserver(medir);
+    observer.observe(trilho);
+    return () => {
+      trilho.removeEventListener("scroll", medir);
+      observer.disconnect();
+    };
+  }, [categorias.length, termoBusca]);
+
+  function rolarCategorias(direcao: -1 | 1) {
+    const trilho = trilhoCategoriasRef.current;
+    if (!trilho) return;
+    trilho.scrollBy({ left: direcao * trilho.clientWidth * 0.8, behavior: "smooth" });
+  }
 
   function irParaCategoria(cat: string) {
     const el = sectionRefs.current[cat];
@@ -749,9 +781,34 @@ export default function CardapioClient({
 
             {!termoBusca && (
               <div className="relative mx-auto max-w-2xl">
-                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-background to-transparent" />
-                <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-background to-transparent" />
-                <div className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-6">
+                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-background to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-background to-transparent" />
+
+                {temMaisCategorias.esquerda && (
+                  <button
+                    type="button"
+                    onClick={() => rolarCategorias(-1)}
+                    aria-label="Ver categorias anteriores"
+                    className="absolute left-1 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                )}
+                {temMaisCategorias.direita && (
+                  <button
+                    type="button"
+                    onClick={() => rolarCategorias(1)}
+                    aria-label="Ver mais categorias"
+                    className="absolute right-1 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                )}
+
+                <div
+                  ref={trilhoCategoriasRef}
+                  className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-6"
+                >
                   {categorias.map((cat) => (
                     <button
                       key={cat}

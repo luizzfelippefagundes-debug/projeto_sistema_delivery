@@ -8,3 +8,31 @@ export function ordenarPorNome<T extends { categoria: string; nome: string }>(it
       a.categoria.localeCompare(b.categoria, "pt-BR") || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }),
   );
 }
+
+/** Categorias que o cliente procura coladas em outra: o refrigerante coreano
+ * é bebida, e sozinho no alfabeto ia parar lá embaixo, longe das Bebidas. */
+export const CATEGORIAS_COLADAS: Record<string, string> = {
+  "Refrigerantes Coreanos": "Bebidas",
+};
+
+/** Ordem das categorias no cardápio: a campanha da vez primeiro (é pra onde o
+ * banner manda), o resto na ordem em que já vinha, e as coladas logo depois
+ * da sua vizinha. */
+export function ordenarCategorias(
+  categorias: string[],
+  prioridade: string[],
+  coladas: Record<string, string> = CATEGORIAS_COLADAS,
+): string[] {
+  const ordem = [
+    ...prioridade.filter((cat) => categorias.includes(cat)),
+    ...categorias.filter((cat) => !prioridade.includes(cat)),
+  ];
+
+  for (const [cat, vizinha] of Object.entries(coladas)) {
+    if (!ordem.includes(cat) || !ordem.includes(vizinha) || cat === vizinha) continue;
+    ordem.splice(ordem.indexOf(cat), 1);
+    ordem.splice(ordem.indexOf(vizinha) + 1, 0, cat);
+  }
+
+  return ordem;
+}
