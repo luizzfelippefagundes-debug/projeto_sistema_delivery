@@ -117,7 +117,7 @@ function ArteDoBanner({
    * proporção da própria arte, então cada cartaz preenche a coluna dele sem
    * tarja nenhuma, e a altura continua igual em todos os slides. */
   const medidas = retrato
-    ? "w-full [max-height:38vh] [aspect-ratio:var(--r-moldura)] sm:h-[22rem] sm:max-h-none sm:w-auto sm:[aspect-ratio:var(--r-arte)]"
+    ? "w-full [max-height:38vh] [aspect-ratio:var(--r-moldura)] sm:h-full sm:max-h-none sm:w-auto sm:[aspect-ratio:var(--r-arte)]"
     : "w-full [max-height:70vh] [aspect-ratio:var(--r-moldura)] sm:[max-height:26rem]";
 
   return (
@@ -164,10 +164,15 @@ function ItensDaPromocao({
   opcoes: Promocao["opcoes"];
   onEscolher: (opcao: Promocao["opcoes"][number]) => void;
 }) {
-  const duasColunas = opcoes.length >= 4;
+  /* Uma lista comprida estica o card tela abaixo no celular, então quanto
+   * mais opções, mais colunas. No painel do desktop a coluna é estreita e
+   * nunca passa de duas. */
+  const colunas = opcoes.length >= 7 ? 3 : opcoes.length >= 4 ? 2 : 1;
+  const emGrade = colunas > 1;
+  const classeGrade = colunas === 3 ? "grid-cols-3 sm:grid-cols-2" : colunas === 2 ? "grid-cols-2" : "grid-cols-1";
 
   return (
-    <div className={`grid gap-2 ${duasColunas ? "grid-cols-2" : "grid-cols-1"}`}>
+    <div className={`grid gap-2 ${classeGrade}`}>
       {opcoes.map((opcao) => {
         /* "Black Friday · Poke" vira só "Poke" */
         const nome = opcao.nome.includes(" · ")
@@ -181,17 +186,17 @@ function ItensDaPromocao({
             onClick={() => onEscolher(opcao)}
             draggable={false}
             className={`flex rounded-xl border border-border bg-background text-left transition-colors hover:border-primary/40 hover:bg-muted/60 active:bg-muted ${
-              duasColunas ? "flex-col gap-1 px-2.5 py-2" : "items-center gap-3 px-3 py-2.5"
+              emGrade ? "flex-col gap-1 px-2.5 py-2" : "items-center gap-3 px-3 py-2.5"
             }`}
           >
             <span
               className={`min-w-0 flex-1 font-semibold leading-tight ${
-                duasColunas ? "line-clamp-2 text-[11px]" : "text-[13px]"
+                emGrade ? "line-clamp-2 text-[11px]" : "text-[13px]"
               }`}
             >
               {nome}
             </span>
-            {duasColunas ? (
+            {emGrade ? (
               <span className="flex items-center justify-between gap-1">
                 <span className="num text-xs font-bold text-primary">{fmtBRL(opcao.preco)}</span>
                 <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -247,7 +252,10 @@ function BannerCard({
       }`}
     >
       <div
-        className={`relative ${retrato ? "sm:shrink-0" : ""} ${unica ? "cursor-pointer" : ""}`}
+        /* No desktop a coluna da arte estica junto com o card: com uma lista
+         * de itens mais alta que a arte sobrava uma faixa vazia embaixo
+         * dela. O mínimo segura o caso contrário, com poucos itens. */
+        className={`relative ${retrato ? "sm:min-h-[22rem] sm:shrink-0" : ""} ${unica ? "cursor-pointer" : ""}`}
         onClick={unica ? () => abrir(unica) : undefined}
       >
         <ArteDoBanner

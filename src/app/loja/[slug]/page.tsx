@@ -66,7 +66,7 @@ export default async function LojaPage({ params }: { params: Promise<{ slug: str
   const taxaCartaoOnline = null;
   const itensPorCategoria: Record<string, ItemDoCardapio[]> = {};
   // Campanha da vez primeiro: é o que o banner está anunciando lá em cima.
-  const prioridadeCats = ["Natal", "Black Friday", "Promoções", "Especial"];
+  const prioridadeCats = ["Natal", "Final de Ano", "Black Friday", "Promoções", "Especial"];
   const categoriasOrdenadas = [
     ...prioridadeCats.filter((cat) => itens.some((i) => i.categoria === cat)),
     ...Array.from(new Set(itens.map((i) => i.categoria))).filter((cat) => !prioridadeCats.includes(cat)),
